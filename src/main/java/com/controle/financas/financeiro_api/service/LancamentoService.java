@@ -3,6 +3,7 @@ package com.controle.financas.financeiro_api.service;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -30,6 +31,8 @@ public class LancamentoService {
     private final MovimentacaoRepository movimentacaoRepository;
     private final CategoriaRepository categoriaRepository;
 
+    private static final DateTimeFormatter FMT_BR = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
     public LancamentoService(LancamentoRepository lancamentoRepository,
             ContaRepository contaRepository,
             MovimentacaoRepository movimentacaoRepository,
@@ -43,6 +46,18 @@ public class LancamentoService {
     private Usuario getUsuarioLogado() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         return (Usuario) auth.getPrincipal();
+    }
+
+    private void validarPeriodoAberto(Conta conta, LocalDate dataOperacao) {
+        if (conta != null && conta.getDataFechamento() != null && dataOperacao != null) {
+            if (!dataOperacao.isAfter(conta.getDataFechamento())) {
+                throw new IllegalStateException(
+                    "A conta \"" + conta.getNome() + "\" está fechada/conciliada até "
+                    + conta.getDataFechamento().format(FMT_BR)
+                    + ". Não é permitido movimentar ou estornar lançamentos até esta data. Reabra o período na tela de Contas Bancárias se precisar ajustar."
+                );
+            }
+        }
     }
 
     private void validarCategoriaAnalitica(Categoria categoriaRef) {
@@ -96,11 +111,13 @@ public class LancamentoService {
 
         return lancamentoRepository.save(lancamentoExistente);
     }
-
     private void efetuarBaixa(Lancamento lancamento) {
         Long contaId = Objects.requireNonNull(lancamento.getConta().getId(), "ID da conta não pode ser nulo");
         Conta conta = contaRepository.findById(contaId)
                 .orElseThrow(() -> new IllegalArgumentException("Conta não encontrada com o ID informado."));
+
+        LocalDate dataRef = lancamento.getDataPagamento() != null ? lancamento.getDataPagamento() : LocalDate.now();
+        validarPeriodoAberto(conta, dataRef);
 
         BigDecimal valor = lancamento.getValor();
 
@@ -112,9 +129,6 @@ public class LancamentoService {
 
         contaRepository.save(conta);
         lancamento.setConta(conta);
-
-        // Registra no extrato com a data exata da baixa informada pelo usuário
-        LocalDate dataRef = lancamento.getDataPagamento() != null ? lancamento.getDataPagamento() : LocalDate.now();
 
         Movimentacao movimento = new Movimentacao();
         movimento.setDataHora(dataRef.atTime(LocalTime.now()));
@@ -134,6 +148,7 @@ public class LancamentoService {
 
         movimentacaoRepository.save(movimento);
     }
+
     @Transactional
     public Lancamento baixarLancamento(Long id, LocalDate dataBaixa) {
         Lancamento lancamento = buscarPorId(id);
@@ -159,14 +174,17 @@ public class LancamentoService {
             throw new IllegalStateException("Apenas títulos já baixados/pagos podem ser estornados.");
         }
 
+        Long contaId = Objects.requireNonNull(lancamento.getConta().getId(), "ID da conta não pode ser nulo");
+        Conta conta = contaRepository.findById(contaId)
+                .orElseThrow(() -> new IllegalArgumentException("Conta vinculada não encontrada."));
+
+        LocalDate dataBaixaOriginal = lancamento.getDataPagamento() != null ? lancamento.getDataPagamento() : lancamento.getDataVencimento();
+        validarPeriodoAberto(conta, dataBaixaOriginal);
+
         List<Movimentacao> movimentacoes = movimentacaoRepository.findByLancamentoId(lancamento.getId());
         if (!movimentacoes.isEmpty()) {
             movimentacaoRepository.deleteAll(movimentacoes);
         }
-
-        Long contaId = Objects.requireNonNull(lancamento.getConta().getId(), "ID da conta não pode ser nulo");
-        Conta conta = contaRepository.findById(contaId)
-                .orElseThrow(() -> new IllegalArgumentException("Conta vinculada não encontrada."));
 
         BigDecimal valor = lancamento.getValor();
         if ("RECEITA".equalsIgnoreCase(lancamento.getTipoLancamento())) {

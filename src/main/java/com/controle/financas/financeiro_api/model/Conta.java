@@ -36,6 +36,10 @@ public class Conta {
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal saldoAtual;
 
+    @Column(name = "data_fechamento", nullable = true)
+    private java.time.LocalDate dataFechamento;
+
+
     // RELACIONAMENTO: Muitas contas pertencem a um único Usuário
     @ManyToOne
     @JoinColumn(name = "usuario_id", nullable = false)

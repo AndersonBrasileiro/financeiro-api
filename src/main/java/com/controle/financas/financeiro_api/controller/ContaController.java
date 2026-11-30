@@ -9,6 +9,7 @@ import com.controle.financas.financeiro_api.model.Moeda;
 import com.controle.financas.financeiro_api.model.Usuario;
 import com.controle.financas.financeiro_api.repository.MoedaRepository;
 import com.controle.financas.financeiro_api.service.ContaService;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -55,6 +56,20 @@ public class ContaController {
         try {
             Usuario usuarioLogado = (Usuario) authentication.getPrincipal();
             Conta atualizada = contaService.atualizar(id, conta, usuarioLogado.getId());
+            return ResponseEntity.ok(atualizada);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("mensagem", e.getMessage()));
+        }
+    }
+
+    @PatchMapping("/{id}/fechamento")
+    public ResponseEntity<?> atualizarFechamento(@PathVariable Long id, @RequestBody Map<String, String> body, Authentication authentication) {
+        try {
+            Usuario usuarioLogado = (Usuario) authentication.getPrincipal();
+            String dataStr = body.get("dataFechamento");
+            LocalDate dataFechamento = (dataStr == null || dataStr.isBlank()) ? null : LocalDate.parse(dataStr);
+
+            Conta atualizada = contaService.atualizarDataFechamento(id, dataFechamento, usuarioLogado.getId());
             return ResponseEntity.ok(atualizada);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("mensagem", e.getMessage()));

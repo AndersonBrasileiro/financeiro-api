@@ -11,6 +11,7 @@ import com.controle.financas.financeiro_api.repository.ContaRepository;
 import com.controle.financas.financeiro_api.repository.LancamentoRepository;
 import com.controle.financas.financeiro_api.repository.MovimentacaoRepository;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -84,6 +85,22 @@ public class ContaService {
         return contaRepository.save(existente);
     }
 
+    /**
+     * Define, altera ou reabre (quando dataFechamento == null) a data de fechamento/conciliação da conta
+     */
+    @Transactional
+    public Conta atualizarDataFechamento(Long id, LocalDate dataFechamento, Long usuarioId) {
+        Conta existente = contaRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Conta bancária não encontrada."));
+
+        if (!existente.getUsuario().getId().equals(usuarioId)) {
+            throw new IllegalArgumentException("Acesso negado a esta conta.");
+        }
+
+        existente.setDataFechamento(dataFechamento);
+        return contaRepository.save(existente);
+    }
+
     @Transactional
     public void excluir(Long id, Long usuarioId) {
         Conta conta = contaRepository.findById(id)
@@ -93,12 +110,14 @@ public class ContaService {
             throw new IllegalArgumentException("Acesso negado a esta conta.");
         }
 
-        // Verifica se há lançamentos (Contas a Pagar/Receber) vinculados
+        if (conta.getDataFechamento() != null) {
+            throw new IllegalArgumentException("Não é possível excluir uma conta com período fechado. Reabra o fechamento primeiro.");
+        }
+
         if (lancamentoRepository.existsByContaId(id)) {
             throw new IllegalArgumentException("Não é possível excluir esta conta pois existem lançamentos vinculados a ela.");
         }
 
-        // Verifica movimentações no extrato (ignorando apenas o registro inicial de abertura)
         List<Movimentacao> movimentacoes = movimentacaoRepository.findByContaIdOrderByDataHoraDesc(id);
         boolean possuiMovimentacaoReal = movimentacoes.stream()
                 .anyMatch(m -> !"Saldo Inicial - Abertura de Conta".equals(m.getHistorico()));
@@ -107,7 +126,6 @@ public class ContaService {
             throw new IllegalArgumentException("Não é possível excluir esta conta pois ela já possui movimentações no extrato.");
         }
 
-        // Se só tinha a movimentação de abertura, limpa-a antes de apagar a conta
         if (!movimentacoes.isEmpty()) {
             movimentacaoRepository.deleteAll(movimentacoes);
         }
