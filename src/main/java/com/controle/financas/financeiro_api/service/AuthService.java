@@ -142,8 +142,7 @@ public class AuthService {
             "Brinquedos e jogos",
             "Cinema",
             "Eventos",
-            "Férias",
-            "Livros",
+            "Férias",            
             "Viagem"
         ));
 
