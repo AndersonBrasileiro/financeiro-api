@@ -3,6 +3,7 @@ package com.controle.financas.financeiro_api.service;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -29,6 +30,8 @@ public class TransferenciaService {
     private final ContaRepository contaRepository;
     private final MovimentacaoRepository movimentacaoRepository;
 
+    private static final DateTimeFormatter FMT_BR = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
     public TransferenciaService(TransferenciaRepository transferenciaRepository,
             ContaRepository contaRepository,
             MovimentacaoRepository movimentacaoRepository) {
@@ -40,6 +43,18 @@ public class TransferenciaService {
     private Usuario getUsuarioLogado() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         return (Usuario) auth.getPrincipal();
+    }
+
+    private void validarPeriodoAberto(Conta conta, LocalDate dataOperacao) {
+        if (conta != null && conta.getDataFechamento() != null && dataOperacao != null) {
+            if (!dataOperacao.isAfter(conta.getDataFechamento())) {
+                throw new IllegalStateException(
+                    "A conta \"" + conta.getNome() + "\" está fechada/conciliada até "
+                    + conta.getDataFechamento().format(FMT_BR)
+                    + ". Não é permitido lançar ou excluir transferências até esta data."
+                );
+            }
+        }
     }
 
     @Transactional
@@ -74,6 +89,9 @@ public class TransferenciaService {
             transferencia.setDataTransferencia(LocalDate.now());
         }
 
+        validarPeriodoAberto(origem, transferencia.getDataTransferencia());
+        validarPeriodoAberto(destino, transferencia.getDataTransferencia());
+
         transferencia.setUsuario(usuarioLogado);
 
         origem.setSaldoAtual(origem.getSaldoAtual().subtract(valor));
@@ -106,7 +124,6 @@ public class TransferenciaService {
                 .collect(Collectors.toList());
     }
 
-
     @Transactional
     public void excluirTransferencia(Long id) {
         Long transfId = Objects.requireNonNull(id, "ID da transferência não pode ser nulo.");
@@ -117,13 +134,6 @@ public class TransferenciaService {
             throw new AccessDeniedException("Acesso negado para excluir esta transferência.");
         }
 
-        // 1. Remove as movimentações vinculadas no extrato (saída na origem e entrada no destino)
-        List<Movimentacao> movimentacoes = movimentacaoRepository.findByTransferenciaId(transferencia.getId());
-        if (!movimentacoes.isEmpty()) {
-            movimentacaoRepository.deleteAll(movimentacoes);
-        }
-
-        // 2. Recompõe os saldos das duas contas envolvidas
         Long origemId = Objects.requireNonNull(transferencia.getContaOrigem().getId());
         Long destinoId = Objects.requireNonNull(transferencia.getContaDestino().getId());
 
@@ -132,6 +142,14 @@ public class TransferenciaService {
         Conta destino = contaRepository.findById(destinoId)
                 .orElseThrow(() -> new IllegalArgumentException("Conta de destino não encontrada."));
 
+        validarPeriodoAberto(origem, transferencia.getDataTransferencia());
+        validarPeriodoAberto(destino, transferencia.getDataTransferencia());
+
+        List<Movimentacao> movimentacoes = movimentacaoRepository.findByTransferenciaId(transferencia.getId());
+        if (!movimentacoes.isEmpty()) {
+            movimentacaoRepository.deleteAll(movimentacoes);
+        }
+
         BigDecimal valor = transferencia.getValor();
         origem.setSaldoAtual(origem.getSaldoAtual().add(valor));
         destino.setSaldoAtual(destino.getSaldoAtual().subtract(valor));
@@ -139,7 +157,6 @@ public class TransferenciaService {
         contaRepository.save(origem);
         contaRepository.save(destino);
 
-        // 3. Exclui o registro da transferência
         transferenciaRepository.delete(transferencia);
     }
 

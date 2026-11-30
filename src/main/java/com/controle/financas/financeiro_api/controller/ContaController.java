@@ -62,7 +62,7 @@ public class ContaController {
         }
     }
 
-    @PatchMapping("/{id}/fechamento")
+    @PutMapping("/{id}/fechamento")
     public ResponseEntity<?> atualizarFechamento(@PathVariable Long id, @RequestBody Map<String, String> body, Authentication authentication) {
         try {
             Usuario usuarioLogado = (Usuario) authentication.getPrincipal();
