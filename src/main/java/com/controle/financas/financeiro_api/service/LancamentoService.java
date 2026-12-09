@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -22,7 +23,6 @@ import com.controle.financas.financeiro_api.repository.CategoriaRepository;
 import com.controle.financas.financeiro_api.repository.ContaRepository;
 import com.controle.financas.financeiro_api.repository.LancamentoRepository;
 import com.controle.financas.financeiro_api.repository.MovimentacaoRepository;
-import java.util.ArrayList;
 
 @Service
 public class LancamentoService {
@@ -92,7 +92,7 @@ public class LancamentoService {
         return lancamentoSalvo;
     }
 
-        @Transactional
+    @Transactional
     public List<Lancamento> replicar(Lancamento lancamentoBase, int quantidadeParcelas, boolean numerarParcelas) {
         if (quantidadeParcelas < 2 || quantidadeParcelas > 60) {
             throw new IllegalArgumentException("A quantidade de parcelas/repetições deve ser entre 2 e 60.");
@@ -123,8 +123,6 @@ public class LancamentoService {
             parcela.setCategoria(lancamentoBase.getCategoria());
             parcela.setCentroCusto(lancamentoBase.getCentroCusto());
             parcela.setFavorecido(lancamentoBase.getFavorecido());
-
-            // Avança mês a mês mantendo o dia (e ajustando automaticamente meses mais curtos como fev)
             parcela.setDataVencimento(dataVencimentoInicial.plusMonths(i));
 
             if (numerarParcelas) {
@@ -133,7 +131,6 @@ public class LancamentoService {
                 parcela.setDescricao(descricaoOriginal);
             }
 
-            // Apenas a 1ª parcela é baixada caso o usuário tenha marcado "Já pago/recebido"
             if (i == 0 && primeiraPaga) {
                 parcela.setPago(true);
                 parcela.setDataPagamento(dataPagamentoPrimeira);
@@ -151,8 +148,6 @@ public class LancamentoService {
 
         return criados;
     }
-
-
     @Transactional
     public Lancamento atualizar(Long id, Lancamento dadosAtualizados) {
         Lancamento lancamentoExistente = buscarPorId(id);
@@ -173,6 +168,7 @@ public class LancamentoService {
 
         return lancamentoRepository.save(lancamentoExistente);
     }
+
     private void efetuarBaixa(Lancamento lancamento) {
         Long contaId = Objects.requireNonNull(lancamento.getConta().getId(), "ID da conta não pode ser nulo");
         Conta conta = contaRepository.findById(contaId)
@@ -226,6 +222,32 @@ public class LancamentoService {
         efetuarBaixa(lancamentoAtualizado);
 
         return lancamentoAtualizado;
+    }
+
+    @Transactional
+    public List<Lancamento> baixarEmLote(List<Long> ids, LocalDate dataPagamentoUnica) {
+        if (ids == null || ids.isEmpty()) {
+            throw new IllegalArgumentException("Selecione ao menos um lançamento para efetuar a baixa em lote.");
+        }
+
+        List<Lancamento> baixados = new ArrayList<>();
+        for (Long id : ids) {
+            Lancamento lancamento = buscarPorId(id);
+            if (lancamento.isPago()) {
+                throw new IllegalStateException("O lançamento \"" + lancamento.getDescricao() + "\" já está baixado.");
+            }
+            LocalDate dataEfetiva = dataPagamentoUnica != null
+                    ? dataPagamentoUnica
+                    : (lancamento.getDataVencimento() != null ? lancamento.getDataVencimento() : LocalDate.now());
+
+            lancamento.setPago(true);
+            lancamento.setDataPagamento(dataEfetiva);
+
+            Lancamento salvo = lancamentoRepository.save(lancamento);
+            efetuarBaixa(salvo);
+            baixados.add(salvo);
+        }
+        return baixados;
     }
 
     @Transactional

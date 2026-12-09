@@ -46,14 +46,13 @@ public class LancamentoController {
         return ResponseEntity.status(HttpStatus.CREATED).body(criados);
     }
 
-
     @PutMapping("/{id}")
     public ResponseEntity<Lancamento> atualizar(@PathVariable Long id, @RequestBody Lancamento lancamento) {
         Lancamento lancamentoAtualizado = lancamentoService.atualizar(id, lancamento);
         return ResponseEntity.ok(lancamentoAtualizado);
     }
 
-        @PutMapping("/{id}/baixar")
+    @PutMapping("/{id}/baixar")
     public ResponseEntity<Lancamento> baixar(
             @PathVariable Long id,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataPagamento) {
@@ -61,7 +60,13 @@ public class LancamentoController {
         return ResponseEntity.ok(lancamentoBaixado);
     }
 
-
+    @PutMapping("/baixar-lote")
+    public ResponseEntity<List<Lancamento>> baixarEmLote(
+            @RequestBody List<Long> ids,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataPagamento) {
+        List<Lancamento> baixados = lancamentoService.baixarEmLote(ids, dataPagamento);
+        return ResponseEntity.ok(baixados);
+    }
     @PutMapping("/{id}/estornar")
     public ResponseEntity<Lancamento> estornar(@PathVariable Long id) {
         Lancamento lancamentoEstornado = lancamentoService.estornarLancamento(id);
