@@ -37,6 +37,16 @@ public class LancamentoController {
         return ResponseEntity.status(HttpStatus.CREATED).body(novoLancamento);
     }
 
+    @PostMapping("/replicar")
+    public ResponseEntity<List<Lancamento>> replicar(
+            @RequestBody Lancamento lancamento,
+            @RequestParam(defaultValue = "2") int quantidade,
+            @RequestParam(defaultValue = "true") boolean numerar) {
+        List<Lancamento> criados = lancamentoService.replicar(lancamento, quantidade, numerar);
+        return ResponseEntity.status(HttpStatus.CREATED).body(criados);
+    }
+
+
     @PutMapping("/{id}")
     public ResponseEntity<Lancamento> atualizar(@PathVariable Long id, @RequestBody Lancamento lancamento) {
         Lancamento lancamentoAtualizado = lancamentoService.atualizar(id, lancamento);

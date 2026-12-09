@@ -22,6 +22,7 @@ import com.controle.financas.financeiro_api.repository.CategoriaRepository;
 import com.controle.financas.financeiro_api.repository.ContaRepository;
 import com.controle.financas.financeiro_api.repository.LancamentoRepository;
 import com.controle.financas.financeiro_api.repository.MovimentacaoRepository;
+import java.util.ArrayList;
 
 @Service
 public class LancamentoService {
@@ -90,6 +91,67 @@ public class LancamentoService {
 
         return lancamentoSalvo;
     }
+
+        @Transactional
+    public List<Lancamento> replicar(Lancamento lancamentoBase, int quantidadeParcelas, boolean numerarParcelas) {
+        if (quantidadeParcelas < 2 || quantidadeParcelas > 60) {
+            throw new IllegalArgumentException("A quantidade de parcelas/repetições deve ser entre 2 e 60.");
+        }
+
+        validarCategoriaAnalitica(lancamentoBase.getCategoria());
+
+        Usuario usuarioLogado = getUsuarioLogado();
+        LocalDate dataVencimentoInicial = lancamentoBase.getDataVencimento();
+        if (dataVencimentoInicial == null) {
+            throw new IllegalArgumentException("A data de vencimento inicial é obrigatória.");
+        }
+
+        String descricaoOriginal = lancamentoBase.getDescricao() != null ? lancamentoBase.getDescricao().trim() : "";
+        boolean primeiraPaga = lancamentoBase.isPago();
+        LocalDate dataPagamentoPrimeira = lancamentoBase.getDataPagamento() != null
+                ? lancamentoBase.getDataPagamento()
+                : LocalDate.now();
+
+        List<Lancamento> criados = new ArrayList<>();
+
+        for (int i = 0; i < quantidadeParcelas; i++) {
+            Lancamento parcela = new Lancamento();
+            parcela.setUsuario(usuarioLogado);
+            parcela.setTipoLancamento(lancamentoBase.getTipoLancamento());
+            parcela.setValor(lancamentoBase.getValor());
+            parcela.setConta(lancamentoBase.getConta());
+            parcela.setCategoria(lancamentoBase.getCategoria());
+            parcela.setCentroCusto(lancamentoBase.getCentroCusto());
+            parcela.setFavorecido(lancamentoBase.getFavorecido());
+
+            // Avança mês a mês mantendo o dia (e ajustando automaticamente meses mais curtos como fev)
+            parcela.setDataVencimento(dataVencimentoInicial.plusMonths(i));
+
+            if (numerarParcelas) {
+                parcela.setDescricao(descricaoOriginal + " (" + (i + 1) + "/" + quantidadeParcelas + ")");
+            } else {
+                parcela.setDescricao(descricaoOriginal);
+            }
+
+            // Apenas a 1ª parcela é baixada caso o usuário tenha marcado "Já pago/recebido"
+            if (i == 0 && primeiraPaga) {
+                parcela.setPago(true);
+                parcela.setDataPagamento(dataPagamentoPrimeira);
+            } else {
+                parcela.setPago(false);
+                parcela.setDataPagamento(null);
+            }
+
+            Lancamento salva = lancamentoRepository.save(parcela);
+            if (salva.isPago()) {
+                efetuarBaixa(salva);
+            }
+            criados.add(salva);
+        }
+
+        return criados;
+    }
+
 
     @Transactional
     public Lancamento atualizar(Long id, Lancamento dadosAtualizados) {
