@@ -198,10 +198,10 @@ public class LancamentoService {
 
         if ("RECEITA".equalsIgnoreCase(lancamento.getTipoLancamento())) {
             movimento.setTipoMovimentacao("ENTRADA");
-            movimento.setHistorico("Recebimento " + lancamento.getDescricao());
+            movimento.setHistorico("Recto " + lancamento.getDescricao());
         } else {
             movimento.setTipoMovimentacao("SAIDA");
-            movimento.setHistorico("Pagamento " + lancamento.getDescricao());
+            movimento.setHistorico("Pagto " + lancamento.getDescricao());
         }
 
         movimentacaoRepository.save(movimento);
