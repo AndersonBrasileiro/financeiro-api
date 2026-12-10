@@ -104,8 +104,8 @@ public class TransferenciaService {
         transferencia.setContaDestino(destino);
         Transferencia transferenciaSalva = transferenciaRepository.save(transferencia);
 
-        gerarMovimentacaoExtrato(origem, valor, "SAIDA", "Transferência enviada para " + destino.getNome(), transferenciaSalva);
-        gerarMovimentacaoExtrato(destino, valor, "ENTRADA", "Transferência recebida de " + origem.getNome(), transferenciaSalva);
+        gerarMovimentacaoExtrato(origem, valor, "SAIDA", "Transf para " + destino.getNome(), transferenciaSalva);
+        gerarMovimentacaoExtrato(destino, valor, "ENTRADA", "Transf de " + origem.getNome(), transferenciaSalva);
 
         return transferenciaSalva;
     }
