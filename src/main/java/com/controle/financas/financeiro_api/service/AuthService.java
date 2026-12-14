@@ -91,7 +91,7 @@ public class AuthService {
         // DESPESAS
         // ==========================================
         criarGrupoCategoria(usuario, "Alimentação", "DESPESA", List.of(
-            "Ifood",
+            "Ifood/Lanches",
             "Restaurantes",
             "Supermercados"
         ));
