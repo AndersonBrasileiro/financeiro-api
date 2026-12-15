@@ -49,4 +49,16 @@ public class Conta {
     @ManyToOne
     @JoinColumn(name = "moeda_id", nullable = false)
     private Moeda javaMoeda;
+
+    @jakarta.persistence.Transient
+    private java.time.LocalDate dataSaldoInicial;
+
+    public java.time.LocalDate getDataSaldoInicial() {
+        return dataSaldoInicial;
+    }
+
+    public void setDataSaldoInicial(java.time.LocalDate dataSaldoInicial) {
+        this.dataSaldoInicial = dataSaldoInicial;
+    }
+
 }
