@@ -292,19 +292,24 @@ public class LancamentoService {
         return lancamentoRepository.findAllComDetalhesByUsuarioId(usuarioLogado.getId());
     }
 
-    public List<Lancamento> filtrar(String tipoLancamento, LocalDate dataInicio, LocalDate dataFim,
+        public List<Lancamento> filtrar(String tipoLancamento, LocalDate dataInicio, LocalDate dataFim,
             Long contaId, Long centroCustoId, Long categoriaId) {
         Usuario usuarioLogado = getUsuarioLogado();
-        return lancamentoRepository.filtrarComDetalhes(
-                usuarioLogado.getId(),
-                tipoLancamento,
-                dataInicio,
-                dataFim,
-                contaId,
-                centroCustoId,
-                categoriaId
-        );
+
+        List<Lancamento> base = (tipoLancamento != null && !tipoLancamento.isBlank() && dataInicio != null && dataFim != null)
+                ? lancamentoRepository.filtrarPorPeriodoComDetalhes(usuarioLogado.getId(), tipoLancamento, dataInicio, dataFim)
+                : lancamentoRepository.findAllComDetalhesByUsuarioId(usuarioLogado.getId());
+
+        return base.stream()
+                .filter(l -> tipoLancamento == null || tipoLancamento.isBlank() || l.getTipoLancamento().equalsIgnoreCase(tipoLancamento))
+                .filter(l -> dataInicio == null || !l.getDataVencimento().isBefore(dataInicio))
+                .filter(l -> dataFim == null || !l.getDataVencimento().isAfter(dataFim))
+                .filter(l -> contaId == null || (l.getConta() != null && l.getConta().getId().equals(contaId)))
+                .filter(l -> centroCustoId == null || (l.getCentroCusto() != null && l.getCentroCusto().getId().equals(centroCustoId)))
+                .filter(l -> categoriaId == null || (l.getCategoria() != null && l.getCategoria().getId().equals(categoriaId)))
+                .collect(Collectors.toList());
     }
+
 
 
     public Lancamento buscarPorId(Long id) {

@@ -31,22 +31,16 @@ public interface LancamentoRepository extends JpaRepository<Lancamento, Long> {
         LEFT JOIN FETCH c.categoriaPai
         LEFT JOIN FETCH l.centroCusto
         WHERE l.usuario.id = :usuarioId
-          AND (:tipo IS NULL OR :tipo = '' OR UPPER(l.tipoLancamento) = UPPER(:tipo))
-          AND (:dataInicio IS NULL OR l.dataVencimento >= :dataInicio)
-          AND (:dataFim IS NULL OR l.dataVencimento <= :dataFim)
-          AND (:contaId IS NULL OR l.conta.id = :contaId)
-          AND (:centroCustoId IS NULL OR l.centroCusto.id = :centroCustoId)
-          AND (:categoriaId IS NULL OR l.categoria.id = :categoriaId)
+          AND UPPER(l.tipoLancamento) = UPPER(:tipo)
+          AND l.dataVencimento >= :dataInicio
+          AND l.dataVencimento <= :dataFim
         ORDER BY l.dataVencimento ASC, l.descricao ASC
     """)
-    List<Lancamento> filtrarComDetalhes(
+    List<Lancamento> filtrarPorPeriodoComDetalhes(
             @Param("usuarioId") Long usuarioId,
             @Param("tipo") String tipo,
             @Param("dataInicio") LocalDate dataInicio,
-            @Param("dataFim") LocalDate dataFim,
-            @Param("contaId") Long contaId,
-            @Param("centroCustoId") Long centroCustoId,
-            @Param("categoriaId") Long categoriaId
+            @Param("dataFim") LocalDate dataFim
     );
 
     boolean existsByCategoriaId(Long categoriaId);
