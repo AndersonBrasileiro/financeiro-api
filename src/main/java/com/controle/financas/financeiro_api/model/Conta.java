@@ -51,14 +51,15 @@ public class Conta {
     private Moeda javaMoeda;
 
     @jakarta.persistence.Transient
-    private java.time.LocalDate dataSaldoInicial;
+    private String dataSaldoInicial;
 
-    public java.time.LocalDate getDataSaldoInicial() {
+    public String getDataSaldoInicial() {
         return dataSaldoInicial;
     }
 
-    public void setDataSaldoInicial(java.time.LocalDate dataSaldoInicial) {
+    public void setDataSaldoInicial(String dataSaldoInicial) {
         this.dataSaldoInicial = dataSaldoInicial;
     }
+
 
 }

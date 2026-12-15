@@ -57,8 +57,8 @@ public class ContaService {
         Conta contaSalva = contaRepository.save(conta);
 
             if (ehContaNova && contaSalva.getSaldoInicial() != null && contaSalva.getSaldoInicial().compareTo(BigDecimal.ZERO) > 0) {
-            LocalDateTime dataHoraAbertura = (conta.getDataSaldoInicial() != null)
-                    ? conta.getDataSaldoInicial().atStartOfDay()
+            LocalDateTime dataHoraAbertura = (conta.getDataSaldoInicial() != null && !conta.getDataSaldoInicial().isBlank())
+                    ? LocalDate.parse(conta.getDataSaldoInicial()).atStartOfDay()
                     : LocalDateTime.now();
 
             Movimentacao movInicial = new Movimentacao();
