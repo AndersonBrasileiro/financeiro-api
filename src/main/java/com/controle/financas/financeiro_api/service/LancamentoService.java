@@ -287,30 +287,25 @@ public class LancamentoService {
         return lancamentoRepository.save(lancamento);
     }
 
-    public List<Lancamento> listarTodos() {
+        public List<Lancamento> listarTodos() {
         Usuario usuarioLogado = getUsuarioLogado();
-        return lancamentoRepository.findAll().stream()
-                .filter(l -> l.getUsuario().getId().equals(usuarioLogado.getId()))
-                .collect(Collectors.toList());
+        return lancamentoRepository.findAllComDetalhesByUsuarioId(usuarioLogado.getId());
     }
 
     public List<Lancamento> filtrar(String tipoLancamento, LocalDate dataInicio, LocalDate dataFim,
             Long contaId, Long centroCustoId, Long categoriaId) {
         Usuario usuarioLogado = getUsuarioLogado();
-
-        return lancamentoRepository.findAll().stream()
-                .filter(l -> l.getUsuario().getId().equals(usuarioLogado.getId()))
-                .filter(l -> tipoLancamento == null || tipoLancamento.isBlank()
-                        || l.getTipoLancamento().equalsIgnoreCase(tipoLancamento))
-                .filter(l -> dataInicio == null || !l.getDataVencimento().isBefore(dataInicio))
-                .filter(l -> dataFim == null || !l.getDataVencimento().isAfter(dataFim))
-                .filter(l -> contaId == null || (l.getConta() != null && l.getConta().getId().equals(contaId)))
-                .filter(l -> centroCustoId == null
-                        || (l.getCentroCusto() != null && l.getCentroCusto().getId().equals(centroCustoId)))
-                .filter(l -> categoriaId == null
-                        || (l.getCategoria() != null && l.getCategoria().getId().equals(categoriaId)))
-                .collect(Collectors.toList());
+        return lancamentoRepository.filtrarComDetalhes(
+                usuarioLogado.getId(),
+                tipoLancamento,
+                dataInicio,
+                dataFim,
+                contaId,
+                centroCustoId,
+                categoriaId
+        );
     }
+
 
     public Lancamento buscarPorId(Long id) {
         Long lancamentoId = Objects.requireNonNull(id, "ID do lançamento não pode ser nulo");
