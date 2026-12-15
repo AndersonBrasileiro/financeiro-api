@@ -53,10 +53,9 @@ public class LancamentoService {
         if (conta != null && conta.getDataFechamento() != null && dataOperacao != null) {
             if (!dataOperacao.isAfter(conta.getDataFechamento())) {
                 throw new IllegalStateException(
-                    "A conta \"" + conta.getNome() + "\" está fechada/conciliada até "
-                    + conta.getDataFechamento().format(FMT_BR)
-                    + ". Não é permitido movimentar ou estornar lançamentos até esta data. Reabra o período na tela de Contas Bancárias se precisar ajustar."
-                );
+                        "A conta \"" + conta.getNome() + "\" está fechada/conciliada até "
+                                + conta.getDataFechamento().format(FMT_BR)
+                                + ". Não é permitido movimentar ou estornar lançamentos até esta data. Reabra o período na tela de Contas Bancárias se precisar ajustar.");
             }
         }
     }
@@ -70,7 +69,8 @@ public class LancamentoService {
                 .orElseThrow(() -> new IllegalArgumentException("Categoria não encontrada."));
 
         if (categoriaCompleta.getCategoriaPai() == null) {
-            throw new IllegalStateException("Não é permitido lançar diretamente em uma categoria sintética (Grupo Pai). Selecione uma subcategoria analítica.");
+            throw new IllegalStateException(
+                    "Não é permitido lançar diretamente em uma categoria sintética (Grupo Pai). Selecione uma subcategoria analítica.");
         }
     }
 
@@ -80,7 +80,8 @@ public class LancamentoService {
 
         lancamento.setUsuario(getUsuarioLogado());
         if (lancamento.isPago() && lancamento.getDataPagamento() == null) {
-            lancamento.setDataPagamento(LocalDate.now());
+            lancamento.setDataPagamento(
+                    lancamento.getDataVencimento() != null ? lancamento.getDataVencimento() : LocalDate.now());
         }
 
         Lancamento lancamentoSalvo = lancamentoRepository.save(lancamento);
@@ -110,7 +111,7 @@ public class LancamentoService {
         boolean primeiraPaga = lancamentoBase.isPago();
         LocalDate dataPagamentoPrimeira = lancamentoBase.getDataPagamento() != null
                 ? lancamentoBase.getDataPagamento()
-                : LocalDate.now();
+                : dataVencimentoInicial;
 
         List<Lancamento> criados = new ArrayList<>();
 
@@ -148,6 +149,7 @@ public class LancamentoService {
 
         return criados;
     }
+
     @Transactional
     public Lancamento atualizar(Long id, Lancamento dadosAtualizados) {
         Lancamento lancamentoExistente = buscarPorId(id);
@@ -262,7 +264,8 @@ public class LancamentoService {
         Conta conta = contaRepository.findById(contaId)
                 .orElseThrow(() -> new IllegalArgumentException("Conta vinculada não encontrada."));
 
-        LocalDate dataBaixaOriginal = lancamento.getDataPagamento() != null ? lancamento.getDataPagamento() : lancamento.getDataVencimento();
+        LocalDate dataBaixaOriginal = lancamento.getDataPagamento() != null ? lancamento.getDataPagamento()
+                : lancamento.getDataVencimento();
         validarPeriodoAberto(conta, dataBaixaOriginal);
 
         List<Movimentacao> movimentacoes = movimentacaoRepository.findByLancamentoId(lancamento.getId());
@@ -297,12 +300,15 @@ public class LancamentoService {
 
         return lancamentoRepository.findAll().stream()
                 .filter(l -> l.getUsuario().getId().equals(usuarioLogado.getId()))
-                .filter(l -> tipoLancamento == null || tipoLancamento.isBlank() || l.getTipoLancamento().equalsIgnoreCase(tipoLancamento))
+                .filter(l -> tipoLancamento == null || tipoLancamento.isBlank()
+                        || l.getTipoLancamento().equalsIgnoreCase(tipoLancamento))
                 .filter(l -> dataInicio == null || !l.getDataVencimento().isBefore(dataInicio))
                 .filter(l -> dataFim == null || !l.getDataVencimento().isAfter(dataFim))
                 .filter(l -> contaId == null || (l.getConta() != null && l.getConta().getId().equals(contaId)))
-                .filter(l -> centroCustoId == null || (l.getCentroCusto() != null && l.getCentroCusto().getId().equals(centroCustoId)))
-                .filter(l -> categoriaId == null || (l.getCategoria() != null && l.getCategoria().getId().equals(categoriaId)))
+                .filter(l -> centroCustoId == null
+                        || (l.getCentroCusto() != null && l.getCentroCusto().getId().equals(centroCustoId)))
+                .filter(l -> categoriaId == null
+                        || (l.getCategoria() != null && l.getCategoria().getId().equals(categoriaId)))
                 .collect(Collectors.toList());
     }
 
