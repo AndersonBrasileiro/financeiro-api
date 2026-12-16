@@ -102,7 +102,6 @@ public class AuthService {
 
         criarGrupoCategoria(usuario, "Bancos", "DESPESA", List.of(
             "Juros",
-            "Tarifas",
             "Taxas de serviço"
         ));
 
@@ -141,7 +140,7 @@ public class AuthService {
         criarGrupoCategoria(usuario, "Lazer", "DESPESA", List.of(
             "Brinquedos e jogos",
             "Cinema",
-            "Eventos",
+            "Festas e Eventos",
             "Férias",            
             "Viagem"
         ));
