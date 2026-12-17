@@ -44,5 +44,22 @@ public class AuthController {
         // Retorna o token envelopado de forma amigável em um JSON
         return ResponseEntity.ok(Map.of("token", token));
     }
+
+        @PostMapping("/esqueci-senha")
+    public ResponseEntity<Map<String, String>> esqueciSenha(@RequestBody Map<String, String> body) {
+        authService.solicitarRecuperacaoSenha(body.get("email"));
+        return ResponseEntity.ok(Map.of(
+                "mensagem", "Se o e-mail estiver cadastrado, você receberá um link para redefinir sua senha em instantes."
+        ));
+    }
+
+    @PostMapping("/redefinir-senha")
+    public ResponseEntity<Map<String, String>> redefinirSenha(@RequestBody Map<String, String> body) {
+        authService.redefinirSenha(body.get("token"), body.get("novaSenha"));
+        return ResponseEntity.ok(Map.of(
+                "mensagem", "Senha redefinida com sucesso! Você já pode entrar com a nova senha."
+        ));
+    }
+
 }
 

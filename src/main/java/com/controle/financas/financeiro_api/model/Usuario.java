@@ -29,4 +29,11 @@ public class Usuario {
 
     @Column(nullable = false, length = 255) // Tamanho maior pensando na senha criptografada no futuro
     private String senha;
+
+        @Column(name = "reset_token", length = 120)
+    private String resetToken;
+
+    @Column(name = "reset_token_expiracao")
+    private java.time.LocalDateTime resetTokenExpiracao;
+
 }

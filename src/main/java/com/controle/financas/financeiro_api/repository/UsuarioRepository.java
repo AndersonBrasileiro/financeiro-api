@@ -10,4 +10,6 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     
     // O Spring Data JPA cria a busca por email automaticamente baseado apenas no nome do método!
     Optional<Usuario> findByEmail(String email);
+    // Para o Esqueci Minha Senha
+    Optional<Usuario> findByResetToken(String resetToken);
 }
