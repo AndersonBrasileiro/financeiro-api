@@ -302,7 +302,7 @@ public class AuthService {
 
             var client = java.net.http.HttpClient.newHttpClient();
             var request = java.net.http.HttpRequest.newBuilder()
-                    .uri(java.net.URI.create("https://resend.com"))
+                    .uri(java.net.URI.create("https://resend.com/emails"))
                     .header("Authorization", "Bearer " + apiKey)
                     .header("Content-Type", "application/json")
                     .POST(java.net.http.HttpRequest.BodyPublishers.ofString(jsonBody))
